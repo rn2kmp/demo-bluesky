@@ -67,5 +67,7 @@ internal actual fun threadTestTags(): Modifier = Modifier.semantics {
     testTagsAsResourceId = true
 }
 
+internal actual val centerThreadHeaderTitle: Boolean = false
+
 internal actual fun threadFontSize(size: TextUnit, density: Density): TextUnit =
     with(density) { ceil(size.toPx()).toSp() }

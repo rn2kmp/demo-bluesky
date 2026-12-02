@@ -42,4 +42,6 @@ On the iPhone 11, we installed and launched a separately signed development buil
 
 The Android and iOS device builds, type checks, lint, formatting, and 31 targeted route and thread-cache tests passed.
 
-Full parity is still incomplete. The Android screenshot crops differ by about 2.0% of pixels for the text thread and 4.8% for the image thread. The iOS crops differ by about 3.7% and 7.1%, respectively. Visible differences include text wrapping, spacing, and controls. On iOS, the classic view centers the title and shows a Bluesky badge beside the author, while Compose places the title beside the back button. The composer, reporting, chat, and interaction settings still open their existing React Native flows. Some moderation and video-control variants also differ.
+Both iOS renderers center the header title. The Compose title’s horizontal center matches the classic title within one pixel on the iPhone 11.
+
+Full parity is still incomplete. The Android screenshot crops differ by about 2.0% of pixels for the text thread and 4.8% for the image thread. The iOS crops differ by about 3.6% and 7.1%, respectively. Visible differences include text wrapping, spacing, controls, and the Bluesky badge beside the author. The composer, reporting, chat, and interaction settings still open their existing React Native flows. Some moderation and video-control variants also differ.

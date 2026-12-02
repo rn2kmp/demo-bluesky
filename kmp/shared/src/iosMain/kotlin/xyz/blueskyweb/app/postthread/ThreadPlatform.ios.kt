@@ -38,4 +38,6 @@ internal actual fun threadPlatformTextStyle(): PlatformTextStyle? = null
 
 internal actual fun threadTestTags(): Modifier = Modifier
 
+internal actual val centerThreadHeaderTitle: Boolean = true
+
 internal actual fun threadFontSize(size: TextUnit, density: Density): TextUnit = size

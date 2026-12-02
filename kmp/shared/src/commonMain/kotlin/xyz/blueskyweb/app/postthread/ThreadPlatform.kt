@@ -17,4 +17,6 @@ internal expect fun threadPlatformTextStyle(): PlatformTextStyle?
 
 internal expect fun threadTestTags(): Modifier
 
+internal expect val centerThreadHeaderTitle: Boolean
+
 internal expect fun threadFontSize(size: TextUnit, density: Density): TextUnit

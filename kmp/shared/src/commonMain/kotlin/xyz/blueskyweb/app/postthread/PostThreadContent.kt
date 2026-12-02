@@ -97,8 +97,11 @@ private fun PostThreadScreenContent(
             ThreadTextLabel(
                 screen.title,
                 size = 17,
-                weight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                modifier = Modifier.weight(1f).padding(start = 10.dp),
+                weight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f)
+                    .padding(start = 10.dp, end = if (centerThreadHeaderTitle) 10.dp else 0.dp),
+                maxLines = 2,
+                centered = centerThreadHeaderTitle,
             )
             ThreadIconButton("options", screen.optionsLabel, 18, 36, style.muted) {
                 showOptions = true
