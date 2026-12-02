@@ -84,25 +84,27 @@ This is NOT required when developing for web.
 
 After you do `pnpm ios` and `pnpm android` once, you can later just run `pnpm web` and then press either `i` or `a` to open iOS and Android emulators respectively which is much faster. However, if you make native changes, you'll have to do `pnpm prebuild -p ios` and `pnpm prebuild -p android` and then `pnpm ios` and `pnpm android` again before you can continue with the same workflow.
 
-### Android Compose screens
+### Native Compose screens
 
 The shared Compose module is in `kmp/shared`. The app links its generated
 `react-native-bluesky-kmp` package from `packages/`. The generated sources
 are checked in so a normal `pnpm install` can link the package on a fresh checkout.
 
 After changing an exported Kotlin component or its props, regenerate the
-bindings with JDK 21 and rebuild the Android development client.
+bindings with JDK 21 and rebuild the native development client.
 
 ```sh
 cd kmp
 ./gradlew :shared:generateReactNativeBindings
 ```
 
-Include new generated source files in the same change. The generator ignores
-them by default, so use `git add -f` for new bindings. The Android Gradle build
-builds the KMP library from the local sources.
+On a fresh checkout, run this task before the first iOS pod install to create
+the placeholder Kotlin framework CocoaPods needs. Xcode and Android Gradle
+build the KMP library from the local sources. Include new generated source
+files in the same change. The generator ignores them by default, so use
+`git add -f` for new bindings.
 
-The Android Post route opens the Compose view. Use
+The Android and iOS Post routes open the Compose view. Use
 **Thread options → Use classic post view** to compare the same thread with the
 React Native renderer. Both use the same thread query, navigation stack, and
 post mutations. Use the same theme, text scale, and thread settings for

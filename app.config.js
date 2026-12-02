@@ -405,6 +405,7 @@ module.exports = function (_config) {
               ccacheEnabled: IS_DEV,
               cxxLanguageStandard: 'c++23',
               extraPods: [
+                {name: 'shared', path: '../kmp/shared'},
                 {
                   name: 'MCEmojiPicker',
                   git: 'https://github.com/bluesky-social/MCEmojiPicker.git',
