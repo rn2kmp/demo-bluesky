@@ -1,0 +1,6 @@
+{
+    "name": "react-native-bluesky-kmp-shared",
+    "version": "1.0.0",
+    "private": true,
+    "description": "Kotlin Multiplatform project linked by rn2kmp. This file is generated."
+}

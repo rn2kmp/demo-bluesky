@@ -25,6 +25,7 @@ import {useSession} from '#/state/session'
 import {type OnPostSuccessData} from '#/state/shell/composer'
 import {useShellLayout} from '#/state/shell/shell-layout'
 import {List, type ListMethods} from '#/view/com/util/List'
+import {ComposeThread} from '#/screens/PostThread/components/ComposeThread'
 import {HeaderDropdown} from '#/screens/PostThread/components/HeaderDropdown'
 import {ThreadComposePrompt} from '#/screens/PostThread/components/ThreadComposePrompt'
 import {ThreadError} from '#/screens/PostThread/components/ThreadError'
@@ -65,7 +66,13 @@ import {
 const PARENT_CHUNK_SIZE = IS_NATIVE ? 5 : 20
 const CHILDREN_CHUNK_SIZE = 50
 
-export function PostThread({uri}: {uri: string}) {
+export function PostThread({
+  uri,
+  enableCompose = false,
+}: {
+  uri: string
+  enableCompose?: boolean
+}) {
   const ax = useAnalytics()
   const showViewCount = ax.features.enabled(ax.features.PostViewCountsEnable)
   const {gtMobile} = useBreakpoints()
@@ -568,6 +575,107 @@ export function PostThread({uri}: {uri: string}) {
   )
 
   const defaultListFooterHeight = hasParents ? windowHeight - 200 : undefined
+  const [preferCompose, setPreferCompose] = useState(true)
+  const useCompose = enableCompose && preferCompose
+
+  if (useCompose) {
+    return (
+      <PostThreadContextProvider context={thread.context}>
+        <FeedFeedbackProvider value={feedFeedback}>
+          <ComposeThread
+            key={thread.state.view + thread.state.sort}
+            items={thread.data.items}
+            view={thread.state.view}
+            sort={thread.state.sort}
+            setView={setViewWrapped}
+            setSort={setSortWrapped}
+            error={thread.state.error}
+            retry={() => void thread.actions.refetch()}
+            onClassic={() => {
+              prepareForParamsUpdate()
+              setPreferCompose(false)
+            }}
+            onReply={onReplyToAnchor}
+            onReplySuccess={optimisticOnPostReply}
+            onPostVisible={trackThreadItemView}
+            threadgateRecord={thread.data.threadgate?.record ?? undefined}
+            anchorFeedItem={anchorFeedItem}
+            showReplyPrompt={canReply && hasSession}
+            showOtherReplies={thread.state.otherItemsVisible}
+          />
+        </FeedFeedbackProvider>
+      </PostThreadContextProvider>
+    )
+  }
+
+  const classicThread = (
+    <List
+      ref={listRef}
+      data={deferredSlices}
+      renderItem={renderItem}
+      keyExtractor={keyExtractor}
+      onContentSizeChange={platform({
+        web: onContentSizeChangeWebOnly,
+        default: onContentSizeChangeNativeOnly,
+      })}
+      onStartReached={onStartReached}
+      onEndReached={onEndReached}
+      onEndReachedThreshold={4}
+      onStartReachedThreshold={1}
+      onItemSeen={item => {
+        // Track post:view for parent posts and replies (non-anchor posts)
+        if (item.type === 'threadPost' && item.depth !== 0) {
+          trackThreadItemView(item.value.post)
+        }
+      }}
+      /**
+       * NATIVE ONLY
+       * {@link https://reactnative.dev/docs/scrollview#maintainvisiblecontentposition}
+       */
+      maintainVisibleContentPosition={{minIndexForVisible: 0}}
+      /*
+       * The web anchor positioning in onContentSizeChangeWebOnly reads
+       * the parents' layout as they're prepended, so the thread renders
+       * every row on web.
+       */
+      disableVirtualization={IS_WEB}
+      desktopFixedHeight
+      sideBorders={false}
+      ListFooterComponent={
+        <ListFooter
+          /*
+           * On native, if `deferParents` is true, we need some extra buffer to
+           * account for the `on*ReachedThreshold` values.
+           *
+           * Otherwise, and on web, this value needs to be the height of
+           * the viewport _minus_ a sensible min-post height e.g. 200, so
+           * that there's enough scroll remaining to get the anchor post
+           * back to the top of the screen when handling scroll.
+           */
+          height={platform({
+            web: defaultListFooterHeight,
+            default: deferParents ? windowHeight * 2 : defaultListFooterHeight,
+          })}
+          style={isTombstoneView ? {borderTopWidth: 0} : undefined}
+        />
+      }
+      initialNumToRender={initialNumToRender}
+      /**
+       * Default: 21
+       *
+       * Smaller for placeholder data so we don't waste time rendering skeletons
+       */
+      windowSize={thread.state.isPlaceholderData ? 1 : 7}
+      /**
+       * Default: 10
+       */
+      maxToRenderPerBatch={5}
+      /**
+       * Default: 50
+       */
+      updateCellsBatchingPeriod={100}
+    />
+  )
 
   return (
     <PostThreadContextProvider context={thread.context}>
@@ -584,6 +692,17 @@ export function PostThread({uri}: {uri: string}) {
             setSort={setSortWrapped}
             view={thread.state.view}
             setView={setViewWrapped}
+            composeOption={
+              enableCompose
+                ? {
+                    enabled: false,
+                    onToggle: () => {
+                      prepareForParamsUpdate()
+                      setPreferCompose(true)
+                    },
+                  }
+                : undefined
+            }
           />
         </Layout.Header.Slot>
       </Layout.Header.Outer>
@@ -591,78 +710,11 @@ export function PostThread({uri}: {uri: string}) {
       {thread.state.error ? (
         <ThreadError
           error={thread.state.error}
-          onRetry={thread.actions.refetch}
+          onRetry={() => void thread.actions.refetch()}
         />
       ) : (
         <FeedFeedbackProvider value={feedFeedback}>
-          <List
-            ref={listRef}
-            data={deferredSlices}
-            renderItem={renderItem}
-            keyExtractor={keyExtractor}
-            onContentSizeChange={platform({
-              web: onContentSizeChangeWebOnly,
-              default: onContentSizeChangeNativeOnly,
-            })}
-            onStartReached={onStartReached}
-            onEndReached={onEndReached}
-            onEndReachedThreshold={4}
-            onStartReachedThreshold={1}
-            onItemSeen={item => {
-              // Track post:view for parent posts and replies (non-anchor posts)
-              if (item.type === 'threadPost' && item.depth !== 0) {
-                trackThreadItemView(item.value.post)
-              }
-            }}
-            /**
-             * NATIVE ONLY
-             * {@link https://reactnative.dev/docs/scrollview#maintainvisiblecontentposition}
-             */
-            maintainVisibleContentPosition={{minIndexForVisible: 0}}
-            /*
-             * The web anchor positioning in onContentSizeChangeWebOnly reads
-             * the parents' layout as they're prepended, so the thread renders
-             * every row on web.
-             */
-            disableVirtualization={IS_WEB}
-            desktopFixedHeight
-            sideBorders={false}
-            ListFooterComponent={
-              <ListFooter
-                /*
-                 * On native, if `deferParents` is true, we need some extra buffer to
-                 * account for the `on*ReachedThreshold` values.
-                 *
-                 * Otherwise, and on web, this value needs to be the height of
-                 * the viewport _minus_ a sensible min-post height e.g. 200, so
-                 * that there's enough scroll remaining to get the anchor post
-                 * back to the top of the screen when handling scroll.
-                 */
-                height={platform({
-                  web: defaultListFooterHeight,
-                  default: deferParents
-                    ? windowHeight * 2
-                    : defaultListFooterHeight,
-                })}
-                style={isTombstoneView ? {borderTopWidth: 0} : undefined}
-              />
-            }
-            initialNumToRender={initialNumToRender}
-            /**
-             * Default: 21
-             *
-             * Smaller for placeholder data so we don't waste time rendering skeletons
-             */
-            windowSize={thread.state.isPlaceholderData ? 1 : 7}
-            /**
-             * Default: 10
-             */
-            maxToRenderPerBatch={5}
-            /**
-             * Default: 50
-             */
-            updateCellsBatchingPeriod={100}
-          />
+          {classicThread}
         </FeedFeedbackProvider>
       )}
 

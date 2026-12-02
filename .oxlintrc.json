@@ -49,6 +49,7 @@
     }
   },
   "ignorePatterns": [
+    "packages/react-native-bluesky-kmp/**",
     "**/__mocks__/*.ts",
     "ios/**",
     "android/**",

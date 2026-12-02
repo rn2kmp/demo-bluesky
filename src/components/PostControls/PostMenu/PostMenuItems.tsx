@@ -98,6 +98,14 @@ import {
 import {type app} from '#/lexicons'
 import {PostMenuControlItems} from './PostMenuControlItems'
 
+export type PostMenuConfirmation = {
+  title: string
+  description: string
+  confirmButtonCta: string
+  confirmButtonColor?: 'negative'
+  onConfirm: () => void
+}
+
 let PostMenuItems = ({
   post,
   record,
@@ -107,6 +115,8 @@ let PostMenuItems = ({
   logContext,
   forceGoogleTranslate,
   includeControls = false,
+  renderMenu,
+  onShowConfirmation,
 }: {
   testID: string
   post: Shadow<app.bsky.feed.defs.PostView>
@@ -125,6 +135,8 @@ let PostMenuItems = ({
    * that don't render the full `PostControls`.
    */
   includeControls?: boolean
+  renderMenu?: (items: React.ReactNode) => React.ReactNode
+  onShowConfirmation?: (confirmation: PostMenuConfirmation) => void
 }): React.ReactNode => {
   const {hasSession, currentAccount} = useSession()
   const {t: l} = useLingui()
@@ -504,9 +516,43 @@ let PostMenuItems = ({
     DISCOVER_DEBUG_DIDS[currentAccount?.did || ''] ||
     ax.features.enabled(ax.features.DebugFeedContext)
 
+  const deleteConfirmation: PostMenuConfirmation = {
+    title: l`Delete this post?`,
+    description: l`If you remove this post, you won't be able to recover it.`,
+    onConfirm: onDeletePost,
+    confirmButtonCta: l`Delete`,
+    confirmButtonColor: 'negative',
+  }
+  const hideConfirmation: PostMenuConfirmation = {
+    title: isReply ? l`Hide this reply?` : l`Hide this post?`,
+    description: l`This post will be hidden from feeds and threads. This cannot be undone.`,
+    onConfirm: onHidePost,
+    confirmButtonCta: l`Hide`,
+  }
+  const detachQuoteConfirmation: PostMenuConfirmation = {
+    title: l`Detach quote post?`,
+    description: l`This will remove your post from this quote post for all users, and replace it with a placeholder.`,
+    onConfirm: () => void onToggleQuotePostAttachment(),
+    confirmButtonCta: l`Yes, detach`,
+  }
+  const hideReplyConfirmation: PostMenuConfirmation = {
+    title: l`Hide this reply?`,
+    description: l`This reply will be sorted into a hidden section at the bottom of your thread and will mute notifications for subsequent replies - both for yourself and others.`,
+    onConfirm: () => void onToggleReplyVisibility(),
+    confirmButtonCta: l`Yes, hide`,
+  }
+
+  function showConfirmation(
+    confirmation: PostMenuConfirmation,
+    control: {open: () => void},
+  ) {
+    if (onShowConfirmation) onShowConfirmation(confirmation)
+    else control.open()
+  }
+
   return (
     <>
-      <Menu.Outer>
+      <PostMenuContainer renderMenu={renderMenu}>
         {includeControls && (
           <PostMenuControlItems post={post} logContext={logContext} />
         )}
@@ -672,7 +718,9 @@ let PostMenuItems = ({
                   <Menu.Item
                     testID="postDropdownHideBtn"
                     label={isReply ? l`Hide reply for me` : l`Hide post for me`}
-                    onPress={() => hidePromptControl.open()}>
+                    onPress={() =>
+                      showConfirmation(hideConfirmation, hidePromptControl)
+                    }>
                     <Menu.ItemText>
                       {isReply ? l`Hide reply for me` : l`Hide post for me`}
                     </Menu.ItemText>
@@ -690,7 +738,11 @@ let PostMenuItems = ({
                     onPress={
                       isReplyHiddenByThreadgate
                         ? onToggleReplyVisibility
-                        : () => hideReplyConfirmControl.open()
+                        : () =>
+                            showConfirmation(
+                              hideReplyConfirmation,
+                              hideReplyConfirmControl,
+                            )
                     }>
                     <Menu.ItemText>
                       {isReplyHiddenByThreadgate
@@ -716,7 +768,11 @@ let PostMenuItems = ({
                     onPress={
                       quoteEmbed.isDetached
                         ? onToggleQuotePostAttachment
-                        : () => quotePostDetachConfirmControl.open()
+                        : () =>
+                            showConfirmation(
+                              detachQuoteConfirmation,
+                              quotePostDetachConfirmControl,
+                            )
                     }>
                     <Menu.ItemText>
                       {quoteEmbed.isDetached
@@ -808,7 +864,9 @@ let PostMenuItems = ({
                   <Menu.Item
                     testID="postDropdownDeleteBtn"
                     label={l`Delete post`}
-                    onPress={() => deletePromptControl.open()}>
+                    onPress={() =>
+                      showConfirmation(deleteConfirmation, deletePromptControl)
+                    }>
                     <Menu.ItemText>{l`Delete post`}</Menu.ItemText>
                     <Menu.ItemIcon icon={Trash} position="right" />
                   </Menu.Item>
@@ -817,22 +875,13 @@ let PostMenuItems = ({
             </Menu.Group>
           </>
         )}
-      </Menu.Outer>
-      <Prompt.Basic
-        control={deletePromptControl}
-        title={l`Delete this post?`}
-        description={l`If you remove this post, you won't be able to recover it.`}
-        onConfirm={onDeletePost}
-        confirmButtonCta={l`Delete`}
-        confirmButtonColor="negative"
-      />
-      <Prompt.Basic
-        control={hidePromptControl}
-        title={isReply ? l`Hide this reply?` : l`Hide this post?`}
-        description={l`This post will be hidden from feeds and threads. This cannot be undone.`}
-        onConfirm={onHidePost}
-        confirmButtonCta={l`Hide`}
-      />
+      </PostMenuContainer>
+      {!onShowConfirmation && (
+        <Prompt.Basic control={deletePromptControl} {...deleteConfirmation} />
+      )}
+      {!onShowConfirmation && (
+        <Prompt.Basic control={hidePromptControl} {...hideConfirmation} />
+      )}
       <ReportDialog
         control={reportDialogControl}
         subject={{
@@ -855,20 +904,18 @@ let PostMenuItems = ({
         rootPostUri={rootUri}
         initialThreadgateView={post.threadgate}
       />
-      <Prompt.Basic
-        control={quotePostDetachConfirmControl}
-        title={l`Detach quote post?`}
-        description={l`This will remove your post from this quote post for all users, and replace it with a placeholder.`}
-        onConfirm={() => void onToggleQuotePostAttachment()}
-        confirmButtonCta={l`Yes, detach`}
-      />
-      <Prompt.Basic
-        control={hideReplyConfirmControl}
-        title={l`Hide this reply?`}
-        description={l`This reply will be sorted into a hidden section at the bottom of your thread and will mute notifications for subsequent replies - both for yourself and others.`}
-        onConfirm={() => void onToggleReplyVisibility()}
-        confirmButtonCta={l`Yes, hide`}
-      />
+      {!onShowConfirmation && (
+        <Prompt.Basic
+          control={quotePostDetachConfirmControl}
+          {...detachQuoteConfirmation}
+        />
+      )}
+      {!onShowConfirmation && (
+        <Prompt.Basic
+          control={hideReplyConfirmControl}
+          {...hideReplyConfirmation}
+        />
+      )}
       <BlockDialog
         control={blockPromptControl}
         profile={postAuthor}
@@ -879,3 +926,13 @@ let PostMenuItems = ({
 }
 PostMenuItems = memo(PostMenuItems)
 export {PostMenuItems}
+
+function PostMenuContainer({
+  children,
+  renderMenu,
+}: {
+  children: React.ReactNode
+  renderMenu?: (items: React.ReactNode) => React.ReactNode
+}) {
+  return renderMenu ? renderMenu(children) : <Menu.Outer>{children}</Menu.Outer>
+}

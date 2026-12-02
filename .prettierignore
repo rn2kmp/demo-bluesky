@@ -26,3 +26,5 @@ bskyweb/static
 coverage
 web-build
 dist
+# Generated RN2KMP bindings
+packages/react-native-bluesky-kmp
