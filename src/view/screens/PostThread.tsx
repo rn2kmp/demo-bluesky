@@ -5,6 +5,7 @@ import {
 import {makeRecordUri} from '#/lib/strings/url-helpers'
 import {PostThread} from '#/screens/PostThread'
 import * as Layout from '#/components/Layout'
+import {IS_E2E, IS_NATIVE} from '#/env'
 
 type Props = NativeStackScreenProps<CommonNavigatorParams, 'PostThread'>
 export function PostThreadScreen({route}: Props) {
@@ -13,7 +14,7 @@ export function PostThreadScreen({route}: Props) {
 
   return (
     <Layout.Screen testID="postThreadScreen">
-      <PostThread uri={uri} />
+      <PostThread key={uri} uri={uri} enableCompose={IS_NATIVE && !IS_E2E} />
     </Layout.Screen>
   )
 }

@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react'
+import {useEffect, useMemo, useState, useSyncExternalStore} from 'react'
 import {type AtUriString} from '@atproto/syntax'
 import {type QueryClient} from '@tanstack/react-query'
 import {EventEmitter} from 'eventemitter3'
@@ -74,6 +74,42 @@ export function usePostShadow(
       return castAsShadow(post)
     }
   }, [post, shadow])
+}
+
+/** Subscribes a native list to the same optimistic updates as individual post rows. */
+export function usePostShadows(
+  posts: app.bsky.feed.defs.PostView[],
+): Array<Shadow<app.bsky.feed.defs.PostView> | typeof POST_TOMBSTONE> {
+  const {subscribe, getSnapshot} = useMemo(() => {
+    const uris = new Set(posts.map(post => post.uri))
+    let previous: (Partial<PostShadow> | undefined)[] = []
+    let merged: (Shadow<app.bsky.feed.defs.PostView> | typeof POST_TOMBSTONE)[]
+    return {
+      subscribe(listener: () => void) {
+        for (const uri of uris) emitter.addListener(uri, listener)
+        return () => {
+          for (const uri of uris) emitter.removeListener(uri, listener)
+        }
+      },
+      getSnapshot() {
+        const next = posts.map(post => shadows.get(post))
+        if (
+          !merged ||
+          next.some((shadow, index) => shadow !== previous[index])
+        ) {
+          previous = next
+          merged = posts.map<
+            Shadow<app.bsky.feed.defs.PostView> | typeof POST_TOMBSTONE
+          >((post, index) => {
+            const shadow = next[index]
+            return shadow ? mergeShadow(post, shadow) : castAsShadow(post)
+          })
+        }
+        return merged
+      },
+    }
+  }, [posts])
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot)
 }
 
 function mergeShadow(

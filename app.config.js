@@ -405,6 +405,7 @@ module.exports = function (_config) {
               ccacheEnabled: IS_DEV,
               cxxLanguageStandard: 'c++23',
               extraPods: [
+                {name: 'shared', path: '../kmp/shared'},
                 {
                   name: 'MCEmojiPicker',
                   git: 'https://github.com/bluesky-social/MCEmojiPicker.git',
@@ -416,6 +417,7 @@ module.exports = function (_config) {
               compileSdkVersion: 37,
               targetSdkVersion: 36,
               buildToolsVersion: '37.0.0',
+              kotlinVersion: '2.4.0',
               buildReactNativeFromSource: true,
               enableMinifyInReleaseBuilds: true,
             },

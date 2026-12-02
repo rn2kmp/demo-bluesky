@@ -1,0 +1,12 @@
+diff --git a/android/src/main/java/expo/modules/dynamicappicon/ExpoDynamicAppIconModule.kt b/android/src/main/java/expo/modules/dynamicappicon/ExpoDynamicAppIconModule.kt
+--- a/android/src/main/java/expo/modules/dynamicappicon/ExpoDynamicAppIconModule.kt
++++ b/android/src/main/java/expo/modules/dynamicappicon/ExpoDynamicAppIconModule.kt
+@@ -9,7 +9,7 @@ class ExpoDynamicAppIconModule : Module() {
+     override fun definition() = ModuleDefinition {
+         Name("ExpoDynamicAppIcon")
+ 
+-        Function("setAppIcon") { name: String? ->
++        Function<Any, String?>("setAppIcon") { name ->
+             try {
+                 SharedObject.packageName = context.packageName
+                 SharedObject.pm = pm
