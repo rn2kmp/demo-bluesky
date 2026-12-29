@@ -3,7 +3,7 @@ plugins {
     id("com.android.kotlin.multiplatform.library") version "9.1.1"
     id("org.jetbrains.compose") version "1.12.2"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
-    id("dev.rn2kmp") version "0.1.1"
+    id("dev.rn2kmp") version "0.3.0"
 }
 
 group = "xyz.blueskyweb.app"
