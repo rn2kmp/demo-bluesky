@@ -6,8 +6,18 @@
     "main": "src/index.ts",
     "react-native": "src/index.ts",
     "types": "src/index.ts",
+    "exports": {
+        ".": {
+            "react-native": "./src/index.ts",
+            "node": "./server/index.ts",
+            "default": "./src/index.ts"
+        },
+        "./package.json": "./package.json",
+        "./*": "./*"
+    },
     "files": [
         "src",
+        "server",
         "android",
         "ios",
         "react-native-bluesky-kmp.podspec"
